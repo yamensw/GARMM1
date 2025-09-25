@@ -1,0 +1,231 @@
+(function() {
+    "use strict";
+
+    const POLYCAM_EMBED_URL = "https://poly.cam/capture/E3F7D015-70D7-4AE0-83CA-18DDAE402668/embed";
+
+    // Product data
+    const products = {
+        1: { id: 1, name: "Moai", price: "$200", material: "Stone", desc: "A colossal monolithic human figure carved by the Rapa Nui people on Easter Island.", dims: "3m x 2m x 1.5m", weight: "15 tons", seller: "Sculptors of Rapa Nui", emoji: "🗿", grad: "from-green-200 to-blue-300" },
+        2: { id: 2, name: "Statue of Liberty", price: "$1,500", material: "Copper", desc: "A monumental sculpture on Liberty Island in New York Harbor, a gift from the people of France to the people of the United States.", dims: "93m x 10m x 10m", weight: "204 tons", seller: "Liberty Arts", emoji: "🗽", grad: "from-red-200 to-purple-300" },
+        3: { id: 3, name: "Roman Column", price: "$500", material: "Marble", desc: "A classic architectural element, evoking the grandeur of ancient Rome. Perfect for adding a touch of history to any space.", dims: "2.5m x 0.5m x 0.5m", weight: "1 ton", seller: "Imperial Artisans", emoji: "🏛️", grad: "from-yellow-200 to-pink-300" },
+        4: { id: 4, name: "Royal Lion", price: "$4,500", material: "Marble", desc: "A majestic lion statue, carved from a single block of Italian marble. A symbol of strength and nobility.", dims: "2m x 1m x 1m", weight: "5 tons", seller: "Majestic Sculptures", emoji: "🦁", grad: "from-red-300 to-amber-300" },
+        5: { id: 5, name: "The Thinker", price: "$1,200", material: "Bronze", desc: "A bronze sculpture by Auguste Rodin, depicting a nude male figure of heroic size sitting on a rock.", dims: "1.8m x 1m x 1.4m", weight: "600 kg", seller: "Rodin Studio", emoji: "🤔", grad: "from-stone-300 to-gray-500" },
+        6: { id: 6, name: "Venus de Milo", price: "$2,800", material: "Parian Marble", desc: "An ancient Greek sculpture from the Hellenistic period, depicting a figure widely believed to be the Greek goddess of love and beauty, Aphrodite.", dims: "2.02m x 0.5m x 0.5m", weight: "900 kg", seller: "Aegean Artisans", emoji: "🏺", grad: "from-yellow-100 to-rose-200" }
+    };
+
+    // DOM element selectors
+    const pageSections = document.querySelectorAll('.page');
+    const browseGrid = document.getElementById('browseGrid');
+    const productContent = document.getElementById('product-content');
+    const arFile = document.getElementById('arFile');
+    const arPreview = document.getElementById('arPreview');
+    let lastBlobUrl = null;
+
+    /**
+     * Hides all page sections and shows the target section.
+     * @param {string} pageName The ID of the page to show.
+     */
+    const showPage = (pageName) => {
+        pageSections.forEach(page => {
+            page.classList.add('hidden');
+            page.classList.remove('fade-in');
+        });
+        const targetPage = document.getElementById(pageName);
+        if (targetPage) {
+            targetPage.classList.remove('hidden');
+            // Timeout to allow for the hidden class to be applied before adding the animation
+            setTimeout(() => targetPage.classList.add('fade-in'), 10); 
+            window.scrollTo(0, 0);
+        }
+    };
+
+    /**
+     * Populates the Browse section grid with product cards.
+     */
+    const renderBrowse = () => {
+        browseGrid.innerHTML = Object.values(products).map(product => `
+            <div class="card hover-scale cursor-pointer" data-product="${product.id}">
+                <div class="aspect-w-16 aspect-h-9 flex items-center justify-center p-8 bg-gradient-to-br ${product.grad}">
+                    <span class="text-7xl">${product.emoji}</span>
+                </div>
+                <div class="p-6 text-center">
+                    <h3 class="text-xl font-semibold text-gray-900">${product.name}</h3>
+                    <p class="text-gray-500">${product.price}</p>
+                </div>
+            </div>
+        `).join('');
+
+        // Wire click handlers for the newly rendered cards
+        document.querySelectorAll('#browseGrid .card').forEach(card => {
+            card.addEventListener('click', (e) => {
+                const productId = e.currentTarget.dataset.product;
+                showProduct(productId);
+            });
+        });
+    };
+
+    /**
+     * Builds and displays the product detail page for a given product ID.
+     * @param {number} id The product ID.
+     */
+    const showProduct = (id) => {
+        const product = products[id];
+        if (!product) {
+            console.error(`Product with ID ${id} not found.`);
+            return;
+        }
+
+        let previewHtml;
+        if (product.id === 4) {
+            // Special case for Royal Lion
+            previewHtml = `
+                <div class="mv-wrap p-4 flex items-center justify-center">
+                    <iframe
+                      src="${POLYCAM_EMBED_URL}"
+                      title="Polycam capture viewer"
+                      style="height:100%;width:100%;max-height:720px;max-width:1280px;min-height:280px;min-width:280px"
+                      frameborder="0">
+                    </iframe>
+                </div>
+            `;
+        } else {
+            // Default emoji/gradient preview
+            previewHtml = `
+                <div class="mv-wrap p-4 flex items-center justify-center bg-gradient-to-br ${product.grad}">
+                    <span class="text-9xl">${product.emoji}</span>
+                </div>
+            `;
+        }
+
+        productContent.innerHTML = `
+            <div class="grid lg:grid-cols-2 gap-12">
+                <div class="left-col">
+                    ${previewHtml}
+                    <div class="mt-6 p-6 bg-gray-50 rounded-2xl">
+                        <h4 class="text-lg font-semibold mb-2 text-center">Preview a 3D Model</h4>
+                        <p class="text-gray-600 text-sm mb-4 text-center">Upload a .glb, .gltf, or .usdz file to view it in 3D. Loading...</p>
+                        <div class="mv-wrap bg-gray-200">
+                            <div id="arPreview" class="w-full h-full flex items-center justify-center">
+                                <span class="text-gray-400">Loading model...</span>
+                            </div>
+                        </div>
+                        <label for="arFile" class="mt-4 block w-full text-center bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-full hover:bg-gray-300 cursor-pointer transition-colors duration-200">
+                            Choose File
+                        </label>
+                        <input type="file" id="arFile" class="hidden" accept=".glb,.gltf,.usdz">
+                    </div>
+                </div>
+                <div class="right-col">
+                    <h1 class="text-4xl font-extrabold text-gray-900">${product.name}</h1>
+                    <p class="text-3xl font-semibold text-gray-600 mt-2">${product.price}</p>
+                    <p class="mt-6 text-gray-700">${product.desc}</p>
+                    <div class="mt-6 grid grid-cols-2 gap-4 text-gray-600">
+                        <div><strong class="font-semibold">Material:</strong> ${product.material}</div>
+                        <div><strong class="font-semibold">Dimensions:</strong> ${product.dims}</div>
+                        <div><strong class="font-semibold">Weight:</strong> ${product.weight}</div>
+                        <div><strong class="font-semibold">Seller:</strong> ${product.seller}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+        showPage('product');
+        bindARUpload();
+    };
+
+    /**
+     * Binds the file input to handle 3D model uploads and display them.
+     */
+    const bindARUpload = () => {
+        const fileInput = document.getElementById('arFile');
+        const previewContainer = document.getElementById('arPreview');
+        if (!fileInput || !previewContainer) return;
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Revoke previous blob URL if it exists
+            if (lastBlobUrl) {
+                URL.revokeObjectURL(lastBlobUrl);
+            }
+
+            lastBlobUrl = URL.createObjectURL(file);
+            previewContainer.innerHTML = '<span class="text-gray-400">Loading model...</span>';
+
+            const modelViewer = document.createElement('model-viewer');
+            modelViewer.setAttribute('src', lastBlobUrl);
+            modelViewer.setAttribute('alt', `3D model of ${file.name}`);
+            modelViewer.setAttribute('camera-controls', 'true');
+            modelViewer.setAttribute('ar', 'true'); // Enables AR
+            modelViewer.setAttribute('auto-rotate', 'true');
+            modelViewer.setAttribute('shadow-intensity', '1');
+            modelViewer.setAttribute('ar-modes', 'webxr scene-viewer quick-look');
+
+            modelViewer.addEventListener('load', () => {
+                // Once loaded, the blob URL can be safely revoked.
+                URL.revokeObjectURL(lastBlobUrl);
+                lastBlobUrl = null;
+            });
+
+            modelViewer.addEventListener('error', (err) => {
+                previewContainer.innerHTML = '<span class="text-red-500">Error loading model.</span>';
+                console.error("Model Viewer Error:", err);
+                URL.revokeObjectURL(lastBlobUrl);
+                lastBlobUrl = null;
+            });
+
+            // Clear previous content and append the new model-viewer
+            previewContainer.innerHTML = '';
+            previewContainer.appendChild(modelViewer);
+        });
+    };
+
+    /**
+     * Wires all navigation buttons and links.
+     */
+    const wireNav = () => {
+        // Nav buttons
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const target = e.currentTarget.dataset.target;
+                showPage(target);
+            });
+        });
+
+        // Brand button
+        document.getElementById('brandBtn').addEventListener('click', () => {
+            showPage('home');
+        });
+
+        // "Start Browsing" button on home page
+        document.getElementById('btnStartBrowsing').addEventListener('click', () => {
+            showPage('browse');
+        });
+
+        // Featured cards on home page
+        document.querySelectorAll('#home .card[data-product]').forEach(card => {
+            card.addEventListener('click', (e) => {
+                const productId = e.currentTarget.dataset.product;
+                showProduct(productId);
+            });
+        });
+
+        // Back to browse button
+        document.getElementById('backToBrowse').addEventListener('click', () => {
+            showPage('browse');
+        });
+    };
+
+    /**
+     * Initializes the entire application.
+     */
+    const init = () => {
+        wireNav();
+        renderBrowse();
+        showPage('home');
+    };
+
+    // Attach init to the DOMContentLoaded event
+    document.addEventListener('DOMContentLoaded', init);
+
+})();
