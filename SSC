@@ -1,0 +1,80 @@
+/* A few custom styles to complement Tailwind's utility classes. */
+
+{
+box-sizing: border-box;
+}
+
+body {
+-webkit-font-smoothing: antialiased;
+-moz-osx-font-smoothing: grayscale;
+}
+
+.page.hidden {
+display: none;
+}
+
+/* Animations */
+.fade-in {
+animation: fadeIn .35s ease-in;
+}
+
+@keyframes fadeIn {
+from {
+opacity: 0;
+transform: translateY(8px);
+}
+to {
+opacity: 1;
+transform: translateY(0);
+}
+}
+
+/* UI Components */
+.card {
+background: #fff;
+border: 1px solid #e5e7eb;
+border-radius: 14px;
+overflow: hidden;
+box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+
+.hover-scale {
+transition: transform 0.2s ease;
+}
+
+.hover-scale:hover {
+transform: scale(1.03);
+}
+
+.mv-wrap {
+border: 1px dashed #cbd5e1;
+border-radius: 12px;
+overflow: hidden;
+background: #f8fafc;
+min-height: 320px;
+}
+
+model-viewer {
+width: 100%;
+height: 440px;
+}
+
+/* Aspect ratio utility from Tailwind's plugin, included here manually */
+.aspect-w-16 {
+position: relative;
+padding-bottom: 56.25%;
+}
+
+.aspect-h-9 {
+position: relative;
+padding-bottom: 56.25%;
+}
+
+.aspect-w-16 > *,
+.aspect-h-9 > * {
+position: absolute;
+height: 100%;
+width: 100%;
+top: 0;
+left: 0;
+}
